@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ПАМЕТ Писалня</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#FBF8F3">
+  <link rel="icon" href="icon-192.png">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="../styles/design-system.css">
+  <link rel="stylesheet" href="desk.css">
+  <script src="vendor/supabase.js" defer></script>
+  <script src="vendor/maplibre-gl.js" defer></script>
+  <script type="module" src="desk.js"></script>
+</head>
+<body>
+  <div id="boot" class="center"><p class="brand">ПАМЕТ</p><p id="boot-msg" class="muted" role="status">Отварям спомените…</p></div>
+
+  <form id="login" class="center" hidden>
+    <p class="brand">ПАМЕТ</p>
+    <p class="muted">Влез със същия акаунт като в телефона.</p>
+    <label>Имейл <input type="email" name="email" autocomplete="email" required></label>
+    <label>Парола <input type="password" name="password" autocomplete="current-password" required></label>
+    <p id="login-error" class="error" role="alert"></p>
+    <button class="primary">Влез</button>
+  </form>
+
+  <div id="app" hidden>
+    <nav id="rail" aria-label="Основно меню">
+      <button data-view="write"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></svg>Писане</button>
+      <button data-view="map"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>Карта</button>
+      <button data-view="retro"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>Ретро</button>
+      <button id="open-settings" class="push"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Настройки</button>
+    </nav>
+
+    <section id="write" class="view">
+      <aside id="feed" aria-label="Всички спомени">
+        <button id="new" class="primary" title="Alt+N">Нов спомен</button>
+        <input id="search" type="search" placeholder="Търси" aria-label="Търси в спомените" title="Ctrl+K">
+        <label class="inline">Подреди по
+          <select id="group"><option value="year">години</option><option value="period">възраст</option><option value="recent">последно записани</option></select>
+        </label>
+        <div id="list"></div>
+      </aside>
+
+      <main id="page">
+        <div id="bar"><span id="status" role="status"></span><span class="push"></span>
+          <button id="prompt" type="button">Подсети ме</button>
+          <button id="remove" type="button" class="danger">Изтрий</button></div>
+        <p id="question" hidden></p>
+        <textarea id="title" rows="1" aria-label="Заглавие" placeholder="Заглавие (може и накрая)"></textarea>
+        <textarea id="text" aria-label="Спомен" placeholder="Разкажи го така, както би го разказал на приятел…"></textarea>
+        <div id="photos" aria-label="Снимки"></div>
+        <div id="exif" hidden></div>
+        <input id="file" type="file" accept="image/*" multiple hidden>
+      </main>
+
+      <aside id="details" aria-label="Подробности">
+        <section>
+          <label for="when">Кога</label>
+          <input id="when" autocomplete="off" placeholder="лято 1996, май 2003, 90-те, вчера">
+          <p id="when-hint" class="hint" role="status"></p>
+        </section>
+        <section>
+          <label for="where">Къде</label>
+          <div class="pop"><input id="where" autocomplete="off" placeholder="Търси или кликни на картата"><ul id="where-list" class="suggest" hidden></ul></div>
+          <ul id="pins" class="chips"></ul>
+          <div id="minimap" aria-label="Карта за избор на място"></div>
+        </section>
+        <section><label for="persons">С кого</label><div class="tokens" data-field="persons"></div></section>
+        <section><label for="tags">Тагове</label><div class="tokens" data-field="tags"></div></section>
+        <section><label for="items">Предмети</label><div class="tokens" data-field="items"></div></section>
+        <section><span class="label">Как се чувстваше</span><div id="emotions" class="chips"></div></section>
+        <label class="check"><input id="milestone" type="checkbox"> Важен момент</label>
+        <details id="context"><summary>Времето тогава</summary></details>
+        <details id="retro-box"><summary>За Ретро канала</summary>
+          <label>Докъде е <select id="retro-status"></select></label>
+          <label>Какво ще закачи зрителя <textarea id="retro-hook" rows="2" placeholder="Напр. Помниш ли звука на жетона в автомата?"></textarea></label>
+          <button id="brief" type="button">Копирай за сценарий</button>
+        </details>
+        <details id="notes-box"><summary>Бележки за мен</summary><textarea id="notes" rows="3" aria-label="Бележки"></textarea></details>
+      </aside>
+    </section>
+
+    <section id="map" class="view" hidden>
+      <div id="bigmap"></div>
+      <aside id="map-side">
+        <h1>Карта</h1>
+        <label class="check"><input id="show-memories" type="checkbox" checked><i class="dot teal"></i> Спомени <b id="n-pins"></b></label>
+        <label class="check"><input id="show-places" type="checkbox" checked><i class="dot gold"></i> От Google картата <b id="n-places"></b></label>
+        <div id="map-empty"><p>Внеси картата си от Google и всяко място става повод за спомен.</p><button id="map-import" class="primary" type="button">Внеси карта от Google</button></div>
+        <div id="untold-box"><h2>Още без спомен</h2><p class="hint">Избери място и започни да пишеш.</p><ul id="untold"></ul></div>
+      </aside>
+    </section>
+
+    <section id="retro" class="view" hidden>
+      <header><h1>Ретро идеи</h1><p class="muted">Спомен влиза тук, когато му сложиш статус в „За Ретро канала“. Премествай картите с влачене.</p></header>
+      <div id="board"></div>
+      <h2>Теми, за които вече имаш материал</h2>
+      <p class="hint">Поне три спомена с общ таг, място, човек или предмет. Спомените с таг „само за мен“ не се показват тук.</p>
+      <div id="themes"></div>
+    </section>
+  </div>
+
+  <dialog id="settings">
+    <form method="dialog"><h1>Настройки</h1><button class="close" aria-label="Затвори">Затвори</button></form>
+    <h2>Карта от Google</h2>
+    <label>Линк към картата в My Maps <input id="map-url" type="url" placeholder="https://www.google.com/maps/d/edit?mid=…"></label>
+    <div class="row"><a id="map-download" class="button" target="_blank" rel="noopener" hidden>1. Свали от Google</a><button id="map-file-btn" type="button">2. Избери сваления файл</button><input id="map-file" type="file" accept=".kml,.kmz" hidden></div>
+    <p class="hint">Влез в Google с акаунта, в който е картата. Повтори същото, когато добавиш нови места. Няма да се дублират.</p>
+    <p id="map-result" role="status"></p>
+    <h2>Обратно към Google</h2>
+    <button id="export-kml" type="button">Свали спомените като карта (KML)</button>
+    <h2>За теб</h2>
+    <label>Година на раждане <input id="birth" type="number" min="1900" max="2020" inputmode="numeric"></label>
+    <p class="hint">За подреждане по възраст и за дати като „на 12 години“.</p>
+    <h2>Акаунт</h2>
+    <div class="row"><button id="backup" type="button">Свали архив (JSON)</button><button id="logout" type="button">Изход</button></div>
+  </dialog>
+
+  <dialog id="confirm"><p></p><form method="dialog" class="row"><button value="no">Откажи</button><button value="yes" class="danger">Изтрий</button></form></dialog>
+  <dialog id="viewer"><img alt=""><form method="dialog"><button>Затвори</button></form></dialog>
+  <div id="drop" hidden>Пусни снимките тук</div>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
