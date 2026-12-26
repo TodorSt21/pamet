@@ -203,6 +203,7 @@ function mapMemory(row) {
     title: row.title || '',
     text: row.text || '',
     eventDate: row.event_date || row.created_at,
+    datePrecision: row.event_date ? (row.date_precision || 'day') : 'day',
     location: row.location || '',
     persons: parsePeople(row.person),
     items: parsePeople(row.item),
@@ -563,7 +564,16 @@ function buildTagButton(entry) {
   return button;
 }
 
-function formatEventDate(dateValue) {
+// date_precision идва от десктоп приложението (desk/): спомени като „лято 1996“
+function formatEventDate(dateValue, precision = 'day') {
+  if (precision !== 'day') {
+    const [y, m] = String(dateValue).slice(0, 10).split('-').map(Number);
+    if (precision === 'decade') return y >= 2000 ? `${y}-те` : `${y % 100}-те`;
+    if (precision === 'year') return String(y);
+    const season = { 1: 'зима', 4: 'пролет', 7: 'лято', 10: 'есен' }[m];
+    if (precision === 'season' && season) return `${season} ${y}`;
+    return new Date(y, m - 1, 1).toLocaleDateString('bg-BG', { month: 'long', year: 'numeric' });
+  }
   return new Date(dateValue).toLocaleDateString('bg-BG');
 }
 
@@ -680,7 +690,7 @@ function renderHomeSummary() {
     .forEach((memory) => {
       const clone = memoryTemplate.content.cloneNode(true);
       clone.querySelector('.memory-photo').src = getMemoryCover(memory);
-      clone.querySelector('.event-date').textContent = formatEventDate(memory.eventDate);
+      clone.querySelector('.event-date').textContent = formatEventDate(memory.eventDate, memory.datePrecision);
       clone.querySelector('.text').textContent = memory.title || memory.text;
       addMilestoneBadge(clone, memory);
 
@@ -1387,7 +1397,7 @@ function renderPersonDetail() {
     const li = document.createElement('li');
     li.className = 'memory-item';
     const dateStrong = document.createElement('strong');
-    dateStrong.innerHTML = `${ICON.calendarSmall} ${escHtml(formatEventDate(memory.eventDate))}`;
+    dateStrong.innerHTML = `${ICON.calendarSmall} ${escHtml(formatEventDate(memory.eventDate, memory.datePrecision))}`;
     const textP = document.createElement('p');
     textP.textContent = memory.text;
     const locationSmall = document.createElement('small');
@@ -1471,7 +1481,7 @@ function renderTimeline() {
 
     const clone = memoryTemplate.content.cloneNode(true);
     clone.querySelector('.memory-photo').src = getMemoryCover(memory);
-    clone.querySelector('.event-date').innerHTML = `${ICON.calendarSmall} ${escHtml(formatEventDate(memory.eventDate))}`;
+    clone.querySelector('.event-date').innerHTML = `${ICON.calendarSmall} ${escHtml(formatEventDate(memory.eventDate, memory.datePrecision))}`;
     clone.querySelector('.text').textContent = memory.title || memory.text;
 
     addMilestoneBadge(clone, memory);
@@ -1775,7 +1785,7 @@ function renderMemoryDetail() {
   detailTitle.textContent = memory.title || memory.text;
 
   // 3. Date
-  detailDate.innerHTML = `${ICON.calendarSmall} ${escHtml(formatEventDate(memory.eventDate))}`;
+  detailDate.innerHTML = `${ICON.calendarSmall} ${escHtml(formatEventDate(memory.eventDate, memory.datePrecision))}`;
 
   // 4–6. Location / Person / Item — show only if filled
   function setMetaRow(el, iconHtml, value) {
@@ -2207,6 +2217,8 @@ detailEditForm.addEventListener('submit', async (event) => {
     title: newTitle,
     text: newText,
     event_date: newEventDate,
+    // сменена дата от телефона вече е точен ден
+    ...(memory.datePrecision !== 'day' && newEventDate !== memory.eventDate ? { date_precision: 'day' } : {}),
     location: newLocation,
     person: newPerson,
     item: newItem,

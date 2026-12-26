@@ -50,3 +50,12 @@ python3 -m http.server 4173
 - Добавен е глобален дизайн систем файл: `styles/design-system.css` (цветове, радиуси, сенки).
 - Основният интерфейс е обновен с bottom navigation, floating action button и card-based mobile layout.
 - Home екранът включва статистики и recent memories секция, без промяна на data логиката.
+
+## Десктоп: ПАМЕТ Писалня (`desk/`)
+Отделно приложение за писане на компютър: `/pamet/desk/`. Не споделя код с телефонния ап, а само акаунта, базата и снимките.
+- Записва само (900 ms след последния клавиш); при спад на мрежата черновата остава в `localStorage` и се праща по-късно.
+- Приблизителни дати: `event_date` е началото на периода, `date_precision` казва дали е ден, месец, сезон, година или десетилетие.
+- Местата от Google My Maps се внасят от KML/KMZ в таблица `places`. Връзката със спомен е по близост (60 м), без външен ключ.
+- `memories.context`: music, fashion, prices, tech, gone. `memories.retro`: status (idea, script, ready, done), hook.
+- Схема: `migrations/001_desktop_writer.sql`.
+- Библиотеките и шрифтовете са в `desk/vendor` и `desk/fonts`: maplibre-gl 3.6.2, supabase-js 2.121.0, exifr 7.1.3, fflate 0.8.4, Literata, Onest.
