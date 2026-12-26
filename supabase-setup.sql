@@ -117,7 +117,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.places TO authenticated, service_
 -- Then run the policies below:
 -- ═══════════════════════════════════════════════════════════════
 
--- memory-photos: only the owner can upload/delete; public read
+-- memory-photos: only the owner can upload/delete/list; files open by exact URL
 DROP POLICY IF EXISTS "mem_photos_upload" ON storage.objects;
 DROP POLICY IF EXISTS "mem_photos_delete" ON storage.objects;
 DROP POLICY IF EXISTS "mem_photos_read" ON storage.objects;
@@ -133,7 +133,9 @@ CREATE POLICY "mem_photos_delete" ON storage.objects
     AND (storage.foldername(name))[1] = auth.uid()::text);
 
 CREATE POLICY "mem_photos_read" ON storage.objects
-  FOR SELECT USING (bucket_id = 'memory-photos');
+  FOR SELECT TO authenticated
+  USING (bucket_id = 'memory-photos'
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text);
 
 -- people-photos: same pattern
 DROP POLICY IF EXISTS "ppl_photos_upload" ON storage.objects;
@@ -151,4 +153,6 @@ CREATE POLICY "ppl_photos_delete" ON storage.objects
     AND (storage.foldername(name))[1] = auth.uid()::text);
 
 CREATE POLICY "ppl_photos_read" ON storage.objects
-  FOR SELECT USING (bucket_id = 'people-photos');
+  FOR SELECT TO authenticated
+  USING (bucket_id = 'people-photos'
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text);
