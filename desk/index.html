@@ -30,6 +30,7 @@
     <nav id="rail" aria-label="Основно меню">
       <button data-view="write"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></svg>Писане</button>
       <button data-view="map"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>Карта</button>
+      <button data-view="pick"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>Подбор</button>
       <button data-view="retro"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>Ретро</button>
       <button id="open-settings" class="push"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Настройки</button>
     </nav>
@@ -94,8 +95,23 @@
       </aside>
     </section>
 
+    <section id="pick" class="view" hidden>
+      <header><h1>Подбор за Ретро</h1><p id="pick-count" class="muted" role="status"></p>
+        <label class="check push"><input id="pick-recent" type="checkbox"> Покажи и скорошните</label></header>
+      <article id="pick-card" tabindex="-1"></article>
+      <footer id="pick-actions">
+        <label>Какво ще закачи зрителя (по желание) <input id="pick-hook" autocomplete="off" placeholder="Напр. Връщаше ли касетката пренавита?"></label>
+        <div class="row">
+          <button id="pick-yes" type="button" class="primary">За Ретро <kbd>1</kbd></button>
+          <button id="pick-private" type="button">Само за мен <kbd>2</kbd></button>
+          <button id="pick-later" type="button">По-късно <kbd>3</kbd></button>
+          <button id="pick-undo" type="button" class="push" hidden>Върни последния</button>
+        </div>
+      </footer>
+    </section>
+
     <section id="retro" class="view" hidden>
-      <header><h1>Ретро идеи</h1><p class="muted">Спомен влиза тук, когато му сложиш статус в „За Ретро канала“. Премествай картите с влачене.</p></header>
+      <header><h1>Ретро идеи</h1><p class="muted">Спомените идват от „Подбор“. Премествай картите с влачене.</p></header>
       <div id="board"></div>
       <h2>Теми, за които вече имаш материал</h2>
       <p class="hint">Поне три спомена с общ таг, място, човек или предмет. Спомените с таг „само за мен“ не се показват тук.</p>

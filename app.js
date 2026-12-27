@@ -568,7 +568,7 @@ function buildTagButton(entry) {
 function formatEventDate(dateValue, precision = 'day') {
   if (precision !== 'day') {
     const [y, m] = String(dateValue).slice(0, 10).split('-').map(Number);
-    if (precision === 'decade') return y >= 2000 ? `${y}-те` : `${y % 100}-те`;
+    if (precision === 'decade') { const d = Math.floor(y / 10) * 10; return d >= 2000 ? `${d}-те` : `${d % 100}-те`; }
     if (precision === 'year') return String(y);
     const season = { 1: 'зима', 4: 'пролет', 7: 'лято', 10: 'есен' }[m];
     if (precision === 'season' && season) return `${season} ${y}`;

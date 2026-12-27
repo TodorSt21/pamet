@@ -108,6 +108,20 @@ details>button,details>textarea{margin-top:11px}
 .pin{width:18px;height:18px;border-radius:50%;background:var(--act);border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);cursor:pointer;padding:0}
 .pin.photo-pin{width:42px;height:42px;background-size:cover;background-position:center}
 
+#pick{display:flex;flex-direction:column;padding:26px 30px 22px;gap:18px}
+#pick header{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+#pick-card{flex:1;min-height:0;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 0 0 1px var(--line);padding:32px max(28px,calc(50% - 340px));outline:0}
+#pick-card h2{font-size:28px;margin-bottom:6px}
+#pick-card .story{font:400 18px/1.7 var(--serif);white-space:pre-wrap;margin-top:20px}
+#pick-card .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+#pick-card .thumbs img{width:150px;height:112px;object-fit:cover;border-radius:10px}
+#pick-card .names{background:var(--gold-tint);color:var(--gold-ink);border-radius:10px;padding:10px 14px;margin-top:16px;font-size:14px}
+#pick-card .note{white-space:pre-wrap;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+#pick-card>button{margin-top:20px}
+#pick-actions{display:grid;gap:12px}
+#pick-actions label{display:grid;gap:5px;font-size:14px}
+kbd{font:500 12px var(--ui);opacity:.75;margin-left:6px}
+
 #retro{overflow:auto;padding:26px 30px 60px}
 #retro header{margin-bottom:20px}
 #board{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:14px;margin-bottom:38px}

@@ -59,3 +59,5 @@ python3 -m http.server 4173
 - `memories.context`: music, fashion, prices, tech, gone. `memories.retro`: status (idea, script, ready, done), hook.
 - Схема: `migrations/001_desktop_writer.sql`.
 - Библиотеките и шрифтовете са в `desk/vendor` и `desk/fonts`: maplibre-gl 3.6.2, supabase-js 2.121.0, exifr 7.1.3, fflate 0.8.4, Literata, Onest.
+- „Подбор“: старите спомени един по един. `retro.status = idea` ги праща на таблото, тагът „само за мен“ ги скрива, `retro.later` ги отлага.
+- Notion е само архив: базата „Архив от приложението“ се допълва по `memories.updated_at`. `memories.source` пази откъде е внесен споменът.
