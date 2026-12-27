@@ -615,6 +615,66 @@ async function importMap(file) {
   } catch (e) { out.className = 'error'; out.textContent = `Картата не се внесе: ${e.message}`; }
 }
 
+/* ── Подбор ────────────────────────────────────────────── */
+let picking = null, lastPick = null;
+const RETRO_AFTER = 10; // години: по-новото се показва само при поискване
+function pickQueue() {
+  const limit = new Date().getFullYear() - RETRO_AFTER, all = $('#pick-recent').checked;
+  return S.memories.filter((m) => !m.retro.status && !isPrivate(m) && (m.text.trim() || m.title.trim()) && (all || !m.date || yearOf(m.date) <= limit))
+    .sort((a, b) => (a.retro.later || '').localeCompare(b.retro.later || '') || (a.date || '9999').localeCompare(b.date || '9999') || a.createdAt.localeCompare(b.createdAt));
+}
+function renderPick() {
+  const queue = pickQueue(), m = queue[0], waiting = queue.filter((x) => !x.retro.later).length;
+  picking = m || null;
+  $('#pick-count').textContent = !m ? '' : waiting ? `Остават ${waiting}` : `Отложени: ${queue.length}`;
+  ['#pick-yes', '#pick-private', '#pick-later'].forEach((s) => { $(s).disabled = !m; });
+  $('#pick-hook').value = m?.retro.hook || ''; $('#pick-hook').disabled = !m; $('#pick-undo').hidden = !lastPick;
+  const card = $('#pick-card');
+  if (!m) {
+    card.replaceChildren(h('h2', { textContent: 'Прегледа всичко' }), h('p', { className: 'muted', textContent: 'Избраните те чакат в „Ретро“. Нови стари спомени ще се появяват тук сами.' }),
+      h('button', { type: 'button', className: 'primary', textContent: 'Към Ретро', onclick: () => setView('retro') }));
+    return;
+  }
+  const same = titleOf(m) === m.text.trim();
+  card.replaceChildren(...[h('h2', { textContent: titleOf(m) }),
+    h('p', { className: 'muted', textContent: [formatWhen(m.date, m.precision) || 'без дата', m.location, ...m.tags].filter(Boolean).join(', ') }),
+    m.persons.length ? h('p', { className: 'names', textContent: `Споменати хора: ${m.persons.join(', ')}. Смени имената, преди да излезе във видео.` }) : null,
+    m.text.trim() && !same ? h('p', { className: 'story', textContent: m.text }) : null,
+    m.media.length ? h('div', { className: 'thumbs' }, ...m.media.map((p) => h('img', { src: photoUrl(p.storage_path), alt: '', loading: 'lazy' }))) : null,
+    m.notes ? h('p', { className: 'hint note', textContent: m.notes }) : null,
+    h('button', { type: 'button', textContent: 'Отвори за писане', onclick: () => open(m) })].filter(Boolean));
+  card.scrollTop = 0;
+}
+function pick(choice) {
+  const m = picking;
+  if (!m) return;
+  lastPick = { m, retro: m.retro, tags: m.tags };
+  const hook = $('#pick-hook').value.trim();
+  if (choice === 'private') { m.tags = [...m.tags, 'само за мен']; touch(m, 'tags'); }
+  setRetro(m, choice === 'yes' ? { status: 'idea', hook, later: '' } : choice === 'later' ? { hook, later: new Date().toISOString() } : { later: '' });
+  $('#pick-hook').blur();
+  renderPick();
+}
+function bindPick() {
+  $('#pick-yes').addEventListener('click', () => pick('yes'));
+  $('#pick-private').addEventListener('click', () => pick('private'));
+  $('#pick-later').addEventListener('click', () => pick('later'));
+  $('#pick-hook').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pick('yes'); } });
+  $('#pick-recent').addEventListener('change', () => renderPick());
+  $('#pick-undo').addEventListener('click', () => {
+    const { m, retro, tags } = lastPick;
+    lastPick = null;
+    if (m.tags !== tags) { m.tags = tags; touch(m, 'tags'); }
+    m.retro = retro; touch(m, 'retro');
+    renderPick();
+  });
+  addEventListener('keydown', (e) => {
+    if (S.view !== 'pick' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest?.('input,textarea,select') && e.target.type !== 'checkbox' || document.querySelector('dialog[open]')) return;
+    const c = { 1: 'yes', 2: 'private', 3: 'later' }[e.key];
+    if (c) { e.preventDefault(); pick(c); }
+  });
+}
+
 /* ── Ретро ─────────────────────────────────────────────── */
 function findThemes() {
   const groups = new Map();
@@ -646,7 +706,8 @@ function briefText(ms, topic) {
   const one = (m, i) => [`${i + 1}. ${titleOf(m)}`, formatWhen(m.date, m.precision) && `Кога: ${formatWhen(m.date, m.precision)}`, m.location && `Къде: ${m.location}`,
     m.items.length && `Предмети: ${m.items.join(', ')}`, m.text.trim(), ...CONTEXT.filter(([k]) => m.context[k]).map(([k, l]) => `${l}: ${m.context[k]}`),
     m.retro.hook && `Идея за начало: ${m.retro.hook}`, m.media.length && `Имам снимки: ${m.media.length}`].filter(Boolean).join('\n');
-  return `Направи сценарий за кратко вертикално видео (45–60 секунди) за канала „ПАМЕТ · Ретро“.\nТема: ${topic}\n\nПравила: първо лице; свършено време за конкретния ден, несвършено за навиците. Тръгни от личния момент и стигни до общото за времето. Не измисляй факти, цени или имена; ако нещо липсва, попитай ме. Дай глас зад кадър, какво се вижда на екрана и надписи.\n\nСПОМЕНИ\n\n${ms.map(one).join('\n\n')}`;
+  const names = uniq(ms.flatMap((m) => m.persons));
+  return `Направи сценарий за кратко вертикално видео (45–60 секунди) за канала „ПАМЕТ · Ретро“.\nТема: ${topic}\n\nПравила: първо лице; свършено време за конкретния ден, несвършено за навиците. Тръгни от личния момент и стигни до общото за времето. Не измисляй факти, цени или имена; ако нещо липсва, попитай ме. ${names.length ? `Не използвай истинските имена (${names.join(', ')}), нито подробности, по които хората да се познаят. ` : ''}Дай глас зад кадър, какво се вижда на екрана и надписи.\n\nСПОМЕНИ\n\n${ms.map(one).join('\n\n')}`;
 }
 async function copyBrief(ms, topic) {
   try { await navigator.clipboard.writeText(briefText(ms, topic)); toast('Копирано. Постави го в Claude.'); } catch { toast('Копирането не стана. Опитай пак.'); }
@@ -658,6 +719,7 @@ function setView(v) {
   document.querySelectorAll('.view').forEach((el) => { el.hidden = el.id !== v; });
   document.querySelectorAll('#rail [data-view]').forEach((b) => (b.dataset.view === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   if (v === 'map') renderMapView();
+  if (v === 'pick') renderPick();
   if (v === 'retro') renderRetro();
   if (v === 'write') { mini?.resize(); }
 }
@@ -743,7 +805,7 @@ async function start(user) {
     $('#boot').append(h('button', { type: 'button', textContent: 'Опитай пак', onclick: () => location.reload() }));
   } finally { clearTimeout(slow); }
 }
-bindShell(); bindEditor(); bindPhotos(); bindPlaces(); bindSettings();
+bindShell(); bindEditor(); bindPhotos(); bindPlaces(); bindPick(); bindSettings();
 $('#login').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = new FormData(e.target), btn = e.target.querySelector('button');

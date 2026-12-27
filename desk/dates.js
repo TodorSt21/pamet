@@ -66,7 +66,7 @@ export function parseWhen(input, { now = new Date(), birth = null } = {}) {
 export function formatWhen(date, precision = 'day') {
   if (!date) return '';
   const [y, m, d] = date.slice(0, 10).split('-').map(Number);
-  if (precision === 'decade') return y >= 2000 ? `${y}-те` : `${y % 100}-те`;
+  if (precision === 'decade') { const t = Math.floor(y / 10) * 10; return t >= 2000 ? `${t}-те` : `${t % 100}-те`; }
   if (precision === 'year') return String(y);
   if (precision === 'season') return `${SEASON_BY_MONTH[m] || MONTHS[m - 1]} ${y}`;
   if (precision === 'month') return `${MONTHS[m - 1]} ${y}`;
